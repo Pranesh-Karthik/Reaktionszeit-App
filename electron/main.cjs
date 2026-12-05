@@ -3,12 +3,14 @@ const ExcelJS = require('exceljs');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { usernameKey, validAge } = require('../shared/participants.cjs');
+let saveQueue = Promise.resolve();
 
 const worksheetName = 'Ergebnisse';
 const headers = [
   'Durchgangs-ID',
-  'Teilnehmer-ID',
-  'Name',
+  'Alter',
+  'Benutzername',
   'Testart',
   'Reaktionszeit (ms)',
   'Datum und Uhrzeit',
@@ -102,8 +104,9 @@ function validateResult(value) {
 
   return {
     runId: cleanText(value.runId, 'Durchgangs-ID', 80),
-    participantId: cleanText(value.participantId, 'Teilnehmer-ID', 80),
-    participantName: cleanText(value.participantName, 'Name', 120),
+    age: validAge(value.age),
+    isNewParticipant: value.isNewParticipant === true,
+    participantName: cleanText(value.participantName, 'Benutzername', 120),
     testType,
     reactionTimeMs: Number(reactionTimeMs.toFixed(2)),
     timestamp: cleanText(value.timestamp, 'Zeitstempel', 50),
@@ -119,7 +122,7 @@ function worksheetRecords(sheet) {
     if (values[1]) {
       rows.push({
         runId: String(values[1]),
-        participantId: String(values[2] ?? ''),
+        age: sheet.getRow(1).getCell(2).value === 'Alter' ? validAge(values[2]) : null,
         participantName: String(values[3] ?? ''),
         testType: String(values[4] ?? ''),
         reactionTimeMs: Number(values[5]),
@@ -146,15 +149,37 @@ function registerIpcHandlers() {
     };
   });
 
-  ipcMain.handle('results:save', async (event, rawResult) => {
+  ipcMain.handle('results:save', (event, rawResult) => {
     assertTrustedSender(event);
+    const operation = saveQueue.then(async () => {
     const result = validateResult(rawResult);
     const workbook = await loadWorkbook();
     const sheet = getWorksheet(workbook);
+    if (result.age === null) throw new Error('Bitte ein gültiges Alter zwischen 1 und 120 Jahren eingeben.');
+    const existing = worksheetRecords(sheet);
+    const key = usernameKey(result.participantName);
+    const profile = existing.find((r) => usernameKey(r.participantName) === key);
+    const alreadySaved = existing.find((r) => r.runId === result.runId);
+    if (alreadySaved) return { saved: true, filePath: resultsFilePath(), record: { ...result, ...alreadySaved } };
+    if (result.isNewParticipant && profile) throw new Error('Dieser Benutzername existiert bereits. Bitte einen anderen Namen wählen.');
+    if (!result.isNewParticipant && !profile) throw new Error('Das gespeicherte Profil wurde nicht gefunden. Bitte neu laden.');
+    if (profile) result.participantName = profile.participantName;
+    if (sheet.getRow(1).getCell(2).value === 'Teilnehmer-ID') {
+      // Preserve the original workbook before replacing legacy participant IDs.
+      await fs.copyFile(resultsFilePath(), resultsFilePath() + '.vor-benutzernamen.bak', fs.constants.COPYFILE_EXCL).catch((error) => {
+        if (error.code !== 'EEXIST') throw error;
+      });
+      sheet.eachRow((row, number) => { if (number > 1) row.getCell(2).value = null; });
+    }
+    sheet.getRow(1).values = headers;
+    // A legacy profile gets its missing age when it is next used.
+    sheet.eachRow((row, number) => {
+      if (number > 1 && usernameKey(row.getCell(3).value) === key) row.getCell(2).value = result.age;
+    });
     const device = result.device;
     sheet.addRow([
       result.runId,
-      result.participantId,
+      result.age,
       result.participantName,
       result.testType,
       result.reactionTimeMs,
@@ -174,6 +199,9 @@ function registerIpcHandlers() {
     await fs.mkdir(path.dirname(filePath), { recursive: true });
     await workbook.xlsx.writeFile(filePath);
     return { saved: true, filePath, record: result };
+    });
+    saveQueue = operation.catch(() => {});
+    return operation;
   });
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "reaktionszeit-app",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Lokale Windows-App zur Erfassung einfacher Reaktionszeit-Durchgänge.",
   "main": "electron/main.cjs",
@@ -33,6 +33,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "shared/**/*",
       "package.json"
     ],
     "win": {
