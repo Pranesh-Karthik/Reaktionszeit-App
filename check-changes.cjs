@@ -36,6 +36,8 @@ async function main() {
   const sheet = legacy.addWorksheet('Ergebnisse');
   sheet.addRow(['Durchgangs-ID', 'Teilnehmer-ID', 'Name', 'Testart', 'Reaktionszeit (ms)', 'Datum und Uhrzeit']);
   sheet.addRow(['old-run', 'old-id', 'Anna', 'Visuell', 250, '2026-01-01']);
+  sheet.getRow(1).getCell(14).value = 'Zeitmesshinweis';
+  sheet.getRow(2).getCell(14).value = 'Softwarezeit; nicht extern kalibriert';
   await legacy.xlsx.writeFile(file);
   const event = { sender };
   const save = r => handlers['results:save'](event, r);
@@ -52,6 +54,9 @@ async function main() {
     await save({ ...record, runId: 'bob', participantName: 'Bob', age: 22, isNewParticipant: true });
     const final = new ExcelJS.Workbook(); await final.xlsx.readFile(file);
     assert.equal(final.getWorksheet('Ergebnisse').getRow(1).getCell(2).value, 'Alter');
+    assert.equal(final.getWorksheet('Ergebnisse').columnCount, 13);
+    assert(!final.getWorksheet('Ergebnisse').getRow(1).values.includes('Zeitmesshinweis'));
+    await fs.access(file + '.vor-hinweis-entfernung.bak');
     console.log('Passed: username and age validation, sample standard deviation, legacy migration and backup, duplicate rejection, retry deduplication, new user persistence.');
   } finally {
     // Delete only the temporary directory created by this check.

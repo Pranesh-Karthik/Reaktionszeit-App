@@ -21,7 +21,6 @@ const headers = [
   'Logische Prozessorkerne',
   'Arbeitsspeicher (GB)',
   'Betriebssystem',
-  'Zeitmesshinweis',
 ];
 
 let mainWindow;
@@ -80,6 +79,20 @@ async function loadWorkbook() {
     throw error;
   }
   await workbook.xlsx.readFile(filePath);
+  const sheet = workbook.getWorksheet(worksheetName);
+  if (sheet) {
+    const noteColumns = [];
+    sheet.getRow(1).eachCell((cell, column) => {
+      if (['zeitmesshinweis', 'hinweis'].includes(String(cell.value).trim().toLowerCase())) noteColumns.push(column);
+    });
+    if (noteColumns.length) {
+      await fs.copyFile(filePath, filePath + '.vor-hinweis-entfernung.bak', fs.constants.COPYFILE_EXCL).catch((error) => {
+        if (error.code !== 'EEXIST') throw error;
+      });
+      for (const column of noteColumns.reverse()) sheet.spliceColumns(column, 1);
+      await workbook.xlsx.writeFile(filePath);
+    }
+  }
   return workbook;
 }
 
@@ -191,7 +204,6 @@ function registerIpcHandlers() {
       Number(device.logicalCores) || null,
       Number(device.memoryGb) || null,
       String(device.operatingSystem || 'Nicht verfügbar'),
-      String(device.timingNote || 'Softwarezeit; nicht extern kalibriert'),
     ]);
     sheet.columns = headers.map((header) => ({ header, width: Math.max(18, header.length + 2) }));
 

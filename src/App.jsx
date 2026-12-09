@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import participantTools from '../shared/participants.cjs';
+import participantTools from 'participant-tools';
 const { usernameKey, validAge, summarize } = participantTools;
 
 const testLabels = {
@@ -312,10 +312,10 @@ export default function App() {
   return (
     <main className={`app-shell ${cueActive ? 'cue-active' : ''}`}>
       <header className="topbar">
-        <div className="brand-mark" aria-hidden="true">R</div>
+        <div className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M3 17h6l4-10 6 18 4-10h6" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg></div>
         <div>
-          <p className="eyebrow">COLLEGE-PROJEKT</p>
-          <h1>Reaktionszeit</h1>
+          <p className="eyebrow">REAKTIONSZEITMESSUNG</p>
+          <h1>Reaktionslabor<span className="brand-period">.</span></h1>
         </div>
         <div className="local-badge"><span /> Lokale Speicherung</div>
       </header>
@@ -323,8 +323,8 @@ export default function App() {
       <div className="content-grid">
         <section className="main-column">
           <div className="intro-block">
-            <p className="eyebrow">TESTDURCHGANG</p>
-            <h2>Bereit für den nächsten Reiz?</h2>
+            <p className="eyebrow">MESSPLATZ / VISUELL + AKUSTISCH</p>
+            <h2>Dein Moment.<br /><span>In Millisekunden.</span></h2>
             <p>Wähle deine Reaktionstaste und einen Test. Reagiere nach dem Signal mit der gewählten Taste oder der Schaltfläche.</p>
           </div>
 
@@ -332,7 +332,7 @@ export default function App() {
             <div className="panel-heading">
               <div>
                 <p className="eyebrow">TEILNEHMENDE PERSON</p>
-                <h3 id="participant-title">Angaben</h3>
+                <h3 id="participant-title">Teilnehmerprofil</h3>
               </div>
               <span className="step-indicator">01</span>
             </div>
@@ -519,7 +519,7 @@ export default function App() {
             <div className="panel-heading compact-heading">
               <div>
                 <p className="eyebrow">SYSTEMINFORMATION</p>
-                <h3 id="device-title">Dieses Gerät</h3>
+                <h3 id="device-title">Messumgebung</h3>
               </div>
               <span className="device-icon" aria-hidden="true">▣</span>
             </div>
